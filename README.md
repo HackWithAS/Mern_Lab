@@ -9,7 +9,23 @@ git clone https://github.com/HackWithAS/Mern_Lab.git
 cd Mern_Lab
 ```
 
-Open any linked HTML example directly in a browser, or use a local static server. No npm install or database is required. The first two assignments include terminal-output guides; they are examples, not proof of a newly executed command. Replace placeholder details with your own only in your local copy.
+Open any linked HTML example directly in a browser. For a loopback-only static
+preview of relative links, stylesheets and local images, run from the cloned
+folder (Python 3 is optional):
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open `http://127.0.0.1:8000/Assignment_01/index.html` and stop the server with
+Ctrl+C when finished. Use a different port if 8000 is busy. No npm install or
+database is required. The server exposes the folder contents to local clients;
+do not bind it to a public interface or place private information in it.
+
+The first two assignments include terminal-output guides; they are examples,
+not proof of a newly executed command. Replace placeholder details with your
+own only in your local copy. The assignment guides are retained as existing
+coursework records; reference screenshots are not new browser test results.
 
 ## Assignment index
 
@@ -33,6 +49,10 @@ Open any linked HTML example directly in a browser, or use a local static server
 
 ## Study and review
 
-Read the assignment guide, run the existing example, and change one small property locally to understand its effect. Check the result in a narrow and wide browser viewport. Forms in these static examples are not production authentication or storage systems.
+Read the assignment guide, run the existing example, and change one small property locally to understand its effect. Check the result in a narrow and wide browser viewport. In browser developer
+tools, the Network panel can reveal missing local CSS or images; the Console
+can reveal errors. For the examples on tables and forms, try keyboard Tab
+navigation and inspect the visible labels. Do not submit personal details into
+training forms. Forms in these static examples are not production authentication or storage systems.
 
 The original screenshots, source files and [historical overview](README.txt) remain in the repository. This index documents existing materials; it does not add new coursework solutions or claim completed assessments.
