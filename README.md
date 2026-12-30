@@ -55,4 +55,10 @@ can reveal errors. For the examples on tables and forms, try keyboard Tab
 navigation and inspect the visible labels. Do not submit personal details into
 training forms. Forms in these static examples are not production authentication or storage systems.
 
+In Assignment 08, `signup.html` demonstrates a POST form referencing
+`thanks.html`, which is not included. The static Python server does not process
+POST requests. Review the field labels and types without submitting that form.
+In `signup-required.html`, click Submit with the required fields still empty to
+observe the browser's built-in validation without sending any data.
+
 The original screenshots, source files and [historical overview](README.txt) remain in the repository. This index documents existing materials; it does not add new coursework solutions or claim completed assessments.
