@@ -51,7 +51,8 @@ def inspect_index(root, text):
         if links and not links[0].lower().endswith("/readme.md"):
             errors.append(f"Assignment {number}: first link must be the assignment guide")
         prefix = f"Assignment_{number:02d}/"
-        for target in links:
+        seen_paths = set()
+        for position, target in enumerate(links):
             link_count += 1
             try:
                 link_path = unquote(urlsplit(target).path)
@@ -62,6 +63,15 @@ def inspect_index(root, text):
                 errors.append(f"Assignment {number}: link points outside {prefix}")
             elif not exact_file(root, target):
                 errors.append(f"Assignment {number}: missing or non-exact local file {target}")
+            # A repeated guide, unrelated notes file or repeated spelling of
+            # the same example is not another example. Normalize URL escapes
+            # and dot segments only for identity, not for case checking.
+            relative = PurePosixPath(link_path)
+            if relative in seen_paths:
+                errors.append(f"Assignment {number}: duplicate guide or example link")
+            seen_paths.add(relative)
+            if position and relative.suffix.lower() not in {".html", ".txt"}:
+                errors.append(f"Assignment {number}: example must be HTML or terminal-output text")
     return errors, link_count
 
 

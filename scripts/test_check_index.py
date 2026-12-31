@@ -56,6 +56,31 @@ class IndexTests(unittest.TestCase):
         errors, _ = inspect_index(self.root, self.document(rows))
         self.assertTrue(any("guide and at least one example" in error for error in errors))
 
+    def test_repeated_guide_does_not_count_as_an_example(self):
+        rows = self.rows.copy()
+        rows[0] = rows[0].replace("example.html", "Readme.md")
+        errors, _ = inspect_index(self.root, self.document(rows))
+        self.assertTrue(any("example" in error.lower() for error in errors), errors)
+
+    def test_duplicate_example_aliases_do_not_count_as_separate_files(self):
+        rows = self.rows.copy()
+        rows[0] += " [Duplicate](Assignment_01/./%65xample.html)"
+        errors, _ = inspect_index(self.root, self.document(rows))
+        self.assertTrue(any("duplicate" in error.lower() for error in errors), errors)
+
+    def test_text_output_and_html_are_both_valid_examples(self):
+        (self.root / "Assignment_01" / "terminal-output.txt").write_text("synthetic", encoding="utf-8")
+        rows = self.rows.copy()
+        rows[0] = rows[0].replace("example.html", "terminal-output.txt")
+        self.assertEqual(inspect_index(self.root, self.document(rows)), ([], 30))
+
+    def test_non_example_file_is_not_an_example(self):
+        (self.root / "Assignment_01" / "notes.md").write_text("synthetic", encoding="utf-8")
+        rows = self.rows.copy()
+        rows[0] = rows[0].replace("example.html", "notes.md")
+        errors, _ = inspect_index(self.root, self.document(rows))
+        self.assertTrue(any("example" in error.lower() for error in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()
