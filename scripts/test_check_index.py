@@ -1,0 +1,61 @@
+"""Synthetic index fixtures; no coursework edits."""
+from pathlib import Path
+import tempfile
+import unittest
+from check_index import inspect_index, exact_file
+
+
+class IndexTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.rows = []
+        for n in range(1, 16):
+            folder = self.root / f"Assignment_{n:02d}"
+            folder.mkdir()
+            for name in ("Readme.md", "example.html"):
+                (folder / name).write_text("synthetic", encoding="utf-8")
+            self.rows.append(f"| {n} | Topic | [Guide](Assignment_{n:02d}/Readme.md) | [Example](Assignment_{n:02d}/example.html) |")
+
+    def document(self, rows):
+        return "## Assignment index\n" + "\n".join(rows) + "\n## Review\n"
+
+    def test_complete_index(self):
+        self.assertEqual(inspect_index(self.root, self.document(self.rows)), ([], 30))
+
+    def test_missing_duplicate_or_out_of_order_row(self):
+        for rows in [self.rows[:-1], self.rows + [self.rows[-1]],
+                     [self.rows[1], self.rows[0], *self.rows[2:]]]:
+            with self.subTest(rows=len(rows)):
+                errors, _ = inspect_index(self.root, self.document(rows))
+                self.assertTrue(any("1 through 15" in error for error in errors))
+
+    def test_case_mismatch_and_wrong_assignment(self):
+        rows = self.rows.copy()
+        rows[0] = rows[0].replace("Readme.md", "readme.md").replace("Assignment_01/example", "Assignment_02/example")
+        errors, _ = inspect_index(self.root, self.document(rows))
+        self.assertEqual(len(errors), 2)
+        self.assertIn("non-exact", errors[0])
+        self.assertIn("outside", errors[1])
+
+    def test_unsafe_relative_links(self):
+        for target in ["../secret", "Assignment_01/%2e%2e/example.html",
+                       "https://example.test/Assignment_01/Readme.md", "/Assignment_01/Readme.md"]:
+            self.assertFalse(exact_file(self.root, target))
+
+    def test_wrong_guide_link(self):
+        rows = self.rows.copy()
+        rows[0] = rows[0].replace("Readme.md", "example.html")
+        errors, _ = inspect_index(self.root, self.document(rows))
+        self.assertTrue(any("first link must be" in error for error in errors))
+
+    def test_missing_link(self):
+        rows = self.rows.copy()
+        rows[0] = "| 1 | Topic | [Guide](Assignment_01/Readme.md) | |"
+        errors, _ = inspect_index(self.root, self.document(rows))
+        self.assertTrue(any("guide and at least one example" in error for error in errors))
+
+
+if __name__ == "__main__":
+    unittest.main()

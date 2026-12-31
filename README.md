@@ -49,6 +49,18 @@ coursework records; reference screenshots are not new browser test results.
 
 ## Study and review
 
+To check the assignment index without opening any coursework files or contacting
+external sites, run from the repository folder:
+
+```sh
+python scripts/check_index.py
+python scripts/test_check_index.py
+```
+
+The standard-library checker verifies 15 ordered rows and the exact-case local
+guide and example paths. Its fixture tests do not modify or evaluate assignment
+answers.
+
 Read the assignment guide, run the existing example, and change one small property locally to understand its effect. Check the result in a narrow and wide browser viewport. In browser developer
 tools, the Network panel can reveal missing local CSS or images; the Console
 can reveal errors. For the examples on tables and forms, try keyboard Tab

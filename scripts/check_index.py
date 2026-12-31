@@ -1,0 +1,78 @@
+"""Check the root README's simple relative links and 15 assignment rows.
+
+This is a narrow checker for this repository's Markdown conventions, not a
+general Markdown parser. It does not open linked file contents or use a network.
+"""
+import re
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+LINK = re.compile(r"\[[^\]\n]+\]\(([^)\n]+)\)")
+ROW = re.compile(r"^\|\s*(\d+)\s*\|", re.MULTILINE)
+
+
+def exact_file(root, target):
+    """Reject unsafe relative paths and require exact case on every platform."""
+    try:
+        parsed = urlsplit(target)
+    except ValueError:
+        return False
+    path = unquote(parsed.path)
+    if parsed.scheme or parsed.netloc or not path or "\\" in path:
+        return False
+    relative = PurePosixPath(path)
+    if relative.is_absolute() or ".." in relative.parts:
+        return False
+    current = root
+    for part in relative.parts:
+        if not current.is_dir() or part not in {child.name for child in current.iterdir()}:
+            return False
+        current = current / part
+        if current.is_symlink():
+            return False
+    return current.is_file()
+
+
+def inspect_index(root, text):
+    if "## Assignment index\n" not in text:
+        return ["Assignment index heading missing"], 0
+    section = text.split("## Assignment index\n", 1)[1].split("\n## ", 1)[0]
+    rows = [line for line in section.splitlines() if ROW.match(line)]
+    errors = []
+    if [int(ROW.match(line).group(1)) for line in rows] != list(range(1, 16)):
+        errors.append("Assignment rows must contain 1 through 15 once, in order")
+    link_count = 0
+    for line in rows:
+        number = int(ROW.match(line).group(1))
+        links = LINK.findall(line)
+        if len(links) < 2:
+            errors.append(f"Assignment {number} must have a guide and at least one example")
+        if links and not links[0].lower().endswith("/readme.md"):
+            errors.append(f"Assignment {number}: first link must be the assignment guide")
+        prefix = f"Assignment_{number:02d}/"
+        for target in links:
+            link_count += 1
+            try:
+                link_path = unquote(urlsplit(target).path)
+            except ValueError:
+                errors.append(f"Assignment {number}: malformed link target")
+                continue
+            if not link_path.startswith(prefix):
+                errors.append(f"Assignment {number}: link points outside {prefix}")
+            elif not exact_file(root, target):
+                errors.append(f"Assignment {number}: missing or non-exact local file {target}")
+    return errors, link_count
+
+
+def main():
+    errors, count = inspect_index(ROOT, (ROOT / "README.md").read_text(encoding="utf-8"))
+    for error in errors:
+        print("FAIL:", error)
+    if not errors:
+        print(f"PASS: 15 assignment rows and {count} local index links")
+    return int(bool(errors))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
