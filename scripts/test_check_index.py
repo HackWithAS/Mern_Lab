@@ -50,6 +50,28 @@ class IndexTests(unittest.TestCase):
         errors, _ = inspect_index(self.root, self.document(rows))
         self.assertTrue(any("first link must be" in error for error in errors))
 
+    def test_guide_in_topic_and_example_in_wrong_column_fail(self):
+        rows = self.rows.copy()
+        rows[0] = "| 1 | [Guide](Assignment_01/Readme.md) | [Example](Assignment_01/example.html) | |"
+        errors, _ = inspect_index(self.root, self.document(rows))
+        self.assertTrue(errors)
+
+    def test_missing_or_extra_cells_fail(self):
+        for row in [
+            "| 1 | [Guide](Assignment_01/Readme.md) | [Example](Assignment_01/example.html) |",
+            self.rows[0] + " unexpected |",
+        ]:
+            with self.subTest(row=row):
+                rows = self.rows.copy()
+                rows[0] = row
+                self.assertTrue(inspect_index(self.root, self.document(rows))[0])
+
+    def test_only_plain_local_file_targets_are_verified(self):
+        for alias in ["Assignment_01/example.html#missing", "Assignment_01/example.html?v=1",
+                      "Assignment_01/exam\tple.html"]:
+            with self.subTest(alias=alias):
+                self.assertFalse(exact_file(self.root, alias))
+
     def test_missing_link(self):
         rows = self.rows.copy()
         rows[0] = "| 1 | Topic | [Guide](Assignment_01/Readme.md) | |"
@@ -64,7 +86,7 @@ class IndexTests(unittest.TestCase):
 
     def test_duplicate_example_aliases_do_not_count_as_separate_files(self):
         rows = self.rows.copy()
-        rows[0] += " [Duplicate](Assignment_01/./%65xample.html)"
+        rows[0] = rows[0][:-1] + " [Duplicate](Assignment_01/./%65xample.html) |"
         errors, _ = inspect_index(self.root, self.document(rows))
         self.assertTrue(any("duplicate" in error.lower() for error in errors), errors)
 

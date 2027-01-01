@@ -6,6 +6,7 @@ general Markdown parser. It does not open linked file contents or use a network.
 import re
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
+import unicodedata
 
 ROOT = Path(__file__).resolve().parents[1]
 LINK = re.compile(r"\[[^\]\n]+\]\(([^)\n]+)\)")
@@ -19,7 +20,11 @@ def exact_file(root, target):
     except ValueError:
         return False
     path = unquote(parsed.path)
-    if parsed.scheme or parsed.netloc or not path or "\\" in path:
+    # These index links identify whole local files, not URLs with unchecked
+    # query strings, fragments or controls silently removed by urlsplit.
+    if (parsed.scheme or parsed.netloc or "?" in target or "#" in target
+            or not path or "\\" in path
+            or any(unicodedata.category(c) in {"Cc", "Cf"} for c in target + path)):
         return False
     relative = PurePosixPath(path)
     if relative.is_absolute() or ".." in relative.parts:
@@ -45,14 +50,23 @@ def inspect_index(root, text):
     link_count = 0
     for line in rows:
         number = int(ROW.match(line).group(1))
-        links = LINK.findall(line)
-        if len(links) < 2:
+        cells = line.strip().split("|")
+        if len(cells) != 6 or cells[0] or cells[-1]:
+            errors.append(f"Assignment {number}: expected four table columns")
+            continue
+        _, _, topic, guide, examples, _ = cells
+        guide_links = LINK.findall(guide)
+        example_links = LINK.findall(examples)
+        if not topic.strip() or LINK.search(topic):
+            errors.append(f"Assignment {number}: topic must be plain text")
+        if len(guide_links) != 1 or not example_links:
             errors.append(f"Assignment {number} must have a guide and at least one example")
-        if links and not links[0].lower().endswith("/readme.md"):
+        if guide_links and not guide_links[0].lower().endswith("/readme.md"):
             errors.append(f"Assignment {number}: first link must be the assignment guide")
         prefix = f"Assignment_{number:02d}/"
         seen_paths = set()
-        for position, target in enumerate(links):
+        for is_example, target in ([(False, target) for target in guide_links] +
+                                   [(True, target) for target in example_links]):
             link_count += 1
             try:
                 link_path = unquote(urlsplit(target).path)
@@ -70,7 +84,7 @@ def inspect_index(root, text):
             if relative in seen_paths:
                 errors.append(f"Assignment {number}: duplicate guide or example link")
             seen_paths.add(relative)
-            if position and relative.suffix.lower() not in {".html", ".txt"}:
+            if is_example and relative.suffix.lower() not in {".html", ".txt"}:
                 errors.append(f"Assignment {number}: example must be HTML or terminal-output text")
     return errors, link_count
 

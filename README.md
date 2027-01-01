@@ -58,8 +58,11 @@ python scripts/test_check_index.py
 ```
 
 The standard-library checker verifies 15 ordered rows and the exact-case local
-guide and distinct HTML or terminal-output example paths. Repeated links,
-including URL-encoded aliases, cannot stand in for examples. Its fixture tests
+guide in the Instructions column and distinct HTML or terminal-output paths
+in the Existing examples column. It checks the four-column layout and plain
+local file targets; query strings, fragments and invisible controls are
+rejected rather than silently ignored. Repeated links, including URL-encoded
+aliases, cannot stand in for examples. Its fixture tests
 do not modify or evaluate assignment answers.
 
 Read the assignment guide, run the existing example, and change one small property locally to understand its effect. Check the result in a narrow and wide browser viewport. In browser developer
